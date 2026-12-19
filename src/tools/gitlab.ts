@@ -1,7 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import {
   Kind,
   parse,
@@ -79,6 +78,7 @@ import { sanitizeToolArguments } from "../lib/sanitize.js";
 import { classifyTransportFailure, describeTransportFailure } from "../lib/transport-error.js";
 import { nextStepForGitLabStatus, nextStepForMessage } from "../lib/error-hints.js";
 import { resolveNestedWikiUpdateTitle } from "../lib/wiki-title.js";
+import type { McpServerAdapter } from "../server/server-adapter.js";
 import type { AppContext } from "../types/context.js";
 import { API_REQUEST_TOOL_NAME, apiRequestToolDefinitions } from "./api-request.js";
 import { deploymentToolDefinitions } from "./deployments.js";
@@ -434,7 +434,7 @@ function isExplicitlyEnabled(definition: GitLabToolDefinition, context: AppConte
   return true;
 }
 
-export function registerGitLabTools(server: McpServer, context: AppContext): void {
+export function registerGitLabTools(server: McpServerAdapter, context: AppContext): void {
   const definitions = getGitLabToolDefinitions();
   const scopeFilteredDefinitions = definitions.filter(
     (definition) =>

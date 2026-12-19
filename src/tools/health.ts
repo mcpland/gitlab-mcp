@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-
+import type { McpServerAdapter } from "../server/server-adapter.js";
 import { getSessionAuth } from "../lib/auth-context.js";
 import { GitLabApiError } from "../lib/gitlab-client.js";
 import { healthToolAnnotations } from "../lib/tool-annotations.js";
@@ -18,7 +17,7 @@ interface GitLabHealth {
   error?: { kind: string; code?: string | null; message: string; hint?: string };
 }
 
-export function registerHealthTool(server: McpServer, context: AppContext): void {
+export function registerHealthTool(server: McpServerAdapter, context: AppContext): void {
   server.registerTool(
     "health_check",
     {
