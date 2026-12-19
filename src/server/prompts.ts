@@ -1,5 +1,6 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+
+import type { McpServerAdapter } from "./server-adapter.js";
 
 interface PromptDefinition {
   name: string;
@@ -73,7 +74,7 @@ export const GITLAB_PROMPTS: readonly PromptDefinition[] = [
   }
 ];
 
-export function registerGitLabPrompts(server: McpServer): void {
+export function registerGitLabPrompts(server: McpServerAdapter): void {
   for (const prompt of GITLAB_PROMPTS) {
     const argsSchema = Object.fromEntries(
       Object.entries(prompt.args).map(([name, description]) => [
