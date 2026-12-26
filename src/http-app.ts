@@ -978,7 +978,7 @@ export function setupMcpHttpApp(deps: SetupMcpHttpAppDeps): SetupMcpHttpAppResul
       // session stores when the queued task starts, so a concurrent request
       // can never lend its token to another queued call.
       const requestAuth = parsedAuth;
-      await enqueueSessionRequest(activeSession, async () => {
+      await runSessionRequest(activeSession, req.method, async () => {
         const runtimeAuth = buildRuntimeAuth(activeSession, requestAuth);
         await runWithSessionAuth(runtimeAuth, async () => {
           await activeSession.transport.handleRequest(req, res, req.body);
@@ -1414,11 +1414,12 @@ export function setupMcpHttpApp(deps: SetupMcpHttpAppDeps): SetupMcpHttpAppResul
     });
   }
 
-  async function enqueueSessionRequest(
+  async function runSessionRequest(
     session: SessionState,
+    method: string,
     task: () => Promise<void>
   ): Promise<void> {
-    const queued = session.queue.then(async () => {
+    const run = async () => {
       session.activeRequests += 1;
       session.lastAccessAt = Date.now();
 
@@ -1428,8 +1429,15 @@ export function setupMcpHttpApp(deps: SetupMcpHttpAppDeps): SetupMcpHttpAppResul
         session.activeRequests -= 1;
         session.lastAccessAt = Date.now();
       }
-    });
+    };
 
+    // A standalone GET stream can stay open until DELETE closes the session.
+    // Count it as active without blocking the queue that must process that DELETE.
+    if (method === "GET") {
+      return run();
+    }
+
+    const queued = session.queue.then(run);
     session.queue = queued.catch(() => undefined);
     await queued;
   }

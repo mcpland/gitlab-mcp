@@ -5,7 +5,7 @@
  * starts a real HTTP server on port 0 (OS-assigned random port), and
  * tests endpoints with native `fetch`.
  *
- * Tests use HTTP_JSON_ONLY=true so responses are plain JSON (not SSE).
+ * HTTP_JSON_ONLY keeps POST responses in JSON while GET can still open an SSE stream.
  */
 import { createServer, type Server as HttpServer } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -145,6 +145,44 @@ describe("HTTP Transport Integration", () => {
   });
 
   describe("session reuse", () => {
+    it("serves tool calls and DELETE while the session's GET stream is open", async () => {
+      const sessionId = await initializeSession();
+      const headers = { "mcp-session-id": sessionId };
+      await mcpPost({ jsonrpc: "2.0", method: "notifications/initialized" }, headers);
+
+      const url = `${baseUrl}/mcp`;
+      const signal = AbortSignal.timeout(3500);
+      const stream = await fetch(url, {
+        headers: { ...headers, Accept: "text/event-stream" },
+        signal
+      });
+      try {
+        expect(stream.status).toBe(200);
+        expect(stream.headers.get("content-type")).toContain("text/event-stream");
+
+        const call = await fetch(url, {
+          method: "POST",
+          headers: { ...MCP_HEADERS, ...headers },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 2,
+            method: "tools/call",
+            params: { name: "health_check", arguments: {} }
+          }),
+          signal
+        });
+        expect(await call.json()).toMatchObject({
+          result: { structuredContent: { status: "ok" } }
+        });
+
+        const close = await fetch(url, { method: "DELETE", headers, signal });
+        expect(close.ok).toBe(true);
+        expect(result.sessions.has(sessionId)).toBe(false);
+      } finally {
+        await stream.body?.cancel();
+      }
+    });
+
     it("subsequent POST /mcp with same session ID succeeds", async () => {
       const sessionId = await initializeSession();
 
