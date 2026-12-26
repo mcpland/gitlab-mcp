@@ -7,7 +7,7 @@ import {
   encodeGitLabProjectId,
   isGitLabProjectIdentityAllowed
 } from "../lib/gitlab-path.js";
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/server";
 
 import type { ToolCapability } from "../lib/tool-capabilities.js";
 import { nullableOptional, optionalBooleanLikeSchema } from "../lib/tool-schema.js";

@@ -1,6 +1,6 @@
 {
   "name": "gitlab-mcp",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "A MCP server for GitLab",
   "type": "module",
   "bin": {
@@ -49,6 +49,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.6.0",
     "dotenv": "^17.3.1",
     "express": "^5.3.0",
     "fetch-cookie": "^3.2.0",
@@ -65,6 +66,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@modelcontextprotocol/inspector": "^0.20.0",
     "@types/express": "^5.0.6",
     "@types/jmespath": "^0.15.2",

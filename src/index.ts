@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio, type StdioServerHandle } from "@modelcontextprotocol/server/stdio";
 
 import { env } from "./config/env.js";
 import { GitLabClient } from "./lib/gitlab-client.js";
@@ -11,7 +11,7 @@ import { ToolPolicyEngine } from "./lib/policy.js";
 import { loadResponseMasker } from "./lib/response-masking.js";
 import { compileDeniedToolsRegex } from "./lib/regex.js";
 import { GitLabRequestRuntime } from "./lib/request-runtime.js";
-import { createMcpServer } from "./server/build-server.js";
+import { createStdioMcpServer } from "./server/build-server.js";
 import type { AppContext } from "./types/context.js";
 
 async function main(): Promise<void> {
@@ -59,28 +59,22 @@ async function main(): Promise<void> {
     responseMasker: loadResponseMasker(env.GITLAB_RESPONSE_MASKING_FILE, logger)
   };
 
-  const server = createMcpServer(context);
-  const transport = new StdioServerTransport();
-
-  await server.connect(transport);
+  const handle = serveStdio(() => createStdioMcpServer(context));
   logger.info({ transport: "stdio" }, "MCP server started");
 
   const handleSignal = (signal: NodeJS.Signals) => {
-    void shutdown(signal, server);
+    void shutdown(signal, handle);
   };
 
   process.once("SIGINT", () => handleSignal("SIGINT"));
   process.once("SIGTERM", () => handleSignal("SIGTERM"));
 }
 
-async function shutdown(
-  signal: NodeJS.Signals,
-  server: ReturnType<typeof createMcpServer>
-): Promise<void> {
+async function shutdown(signal: NodeJS.Signals, handle: StdioServerHandle): Promise<void> {
   logger.info({ signal }, "Shutting down MCP server");
 
   try {
-    await server.close();
+    await handle.close();
   } catch (error) {
     logger.error({ err: error }, "Server close failed");
   }
